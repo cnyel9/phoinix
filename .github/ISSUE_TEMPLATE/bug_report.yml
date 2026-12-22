@@ -1,0 +1,122 @@
+name: Bug report
+description: Something in Phoinix is broken or behaves unexpectedly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Phoinix is a stage 1 unsigned baseline for
+        Windows (browser plus Work, MCP, voice, notes, tasks, and time;
+        AI/Work run on your own API key), so precise steps help a lot.
+
+        Never paste your API key. Redact prompts, MCP server commands,
+        granted folder paths, and personal file names from logs and
+        screenshots before attaching them. MCP stdio servers run
+        unsandboxed as your Windows user; if a bug involves one, name the
+        server but not any secret it uses.
+
+        Security problems must not be filed here. Use
+        [private vulnerability reporting](https://github.com/cnyel9/phoinix/security/advisories/new)
+        instead; see SECURITY.md.
+
+  - type: input
+    id: version
+    attributes:
+      label: Phoinix version or commit
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-type
+    attributes:
+      label: Install type
+      options:
+        - NSIS installer
+        - Portable zip
+        - Built from source
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Browsing and tabs
+        - Work canvas
+        - Ask AI / Work AI (own API key)
+        - MCP server or folder grant
+        - Voice, notes, tasks, or time
+        - Privacy and protection
+        - Extensions
+        - Settings and interface
+        - Performance
+        - Installer or portable build
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, in a sentence or two. Screenshots help.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact steps, including the page or site involved.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        If Phoinix will not start or crashes, attach the relevant log from
+        `%APPDATA%\app.phoinix` if one exists. Read it before attaching:
+        raw logs are not redacted and may contain file paths or addresses.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a duplicate
+          required: true
+        - label: I verified my download against SHA256SUMS, or built from source
+          required: false

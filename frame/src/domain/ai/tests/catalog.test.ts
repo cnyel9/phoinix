@@ -1,0 +1,187 @@
+import { describe, expect, test } from "vitest";
+import type { WorkModelEntry, WorkModelsV1 } from "$shared/ipc/bindings";
+import {
+  compatibleNeedsKey,
+  compatiblePresets,
+  contextSize,
+  keyedProviders,
+  dollars,
+  effortLevels,
+  entryOf,
+  isNineRouterBase,
+  locked,
+  manualEntry,
+  pickerGroups,
+  priceTier,
+  searchEntries,
+  shortName,
+  usable,
+} from "../catalog";
+import { entry, models } from "$shared/testing/work-models";
+
+describe("the picker's list", () => {
+  test("a provider listing cannot promote a catalog model into another role", () => {
+    const known = entry("google", "gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", true, [
+      "page",
+      "light",
+    ]);
+    const view = { ...models({ keys: { google: "valid" } }), entries: [known] };
+    const listed: WorkModelEntry[] = [{ ...known, roles: ["lead", "page", "light"] }];
+    expect(pickerGroups(view, "lead", listed).ready).toEqual([]);
+    expect(pickerGroups(view, "page", listed).ready[0]!.entries).toEqual([known]);
+    expect(pickerGroups(view, "light", listed).ready[0]!.entries).toEqual([known]);
+  });
+  test("offers only the person's own server, never a hosted catalog", () => {
+    const view = models({
+      keys: { anthropic: "valid", open_ai: "set", google: "invalid" },
+      cloud: true,
+    });
+    const { ready, needsKey } = pickerGroups(view, "lead");
+    expect(ready).toEqual([]);
+    expect(needsKey).toEqual([]);
+    expect(locked(view, "cloud/claude-sonnet-5-5")).toBe(false);
+    expect(usable(view, "cloud")).toBe(false);
+    expect(usable(view, "anthropic")).toBe(false);
+  });
+
+  test("a custom server adds the models it serves", () => {
+    const view = models({ base: "http://localhost:11434/v1" });
+    const served = [entry("compatible", "qwen4:32b", "qwen4:32b", false)];
+    const { ready } = pickerGroups(view, "lead", served);
+    expect(ready.map((group) => group.provider)).toEqual(["compatible"]);
+    expect(ready[0]!.entries[0]!.display_name).toBe("qwen4:32b");
+  });
+
+  test("a custom server is usable once it has an address, keys only when set or valid", () => {
+    const view: WorkModelsV1 = models({
+      keys: { deep_seek: "invalid" },
+      base: "http://localhost:11434/v1",
+    });
+    expect(usable(view, "compatible")).toBe(true);
+    expect(usable(view, "deep_seek")).toBe(false);
+    expect(usable(null, "anthropic")).toBe(false);
+    // 9Router always wants a key: keyless is needs-key, not usable.
+    const nine = models({ base: "http://127.0.0.1:20128/v1" });
+    expect(isNineRouterBase("http://localhost:20128/v1")).toBe(true);
+    expect(isNineRouterBase("http://localhost:11434/v1")).toBe(false);
+    expect(compatibleNeedsKey(nine)).toBe(true);
+    expect(usable(nine, "compatible")).toBe(false);
+    expect(pickerGroups(nine, "lead")).toEqual({ ready: [], needsKey: ["compatible"] });
+    const keyed = models({ base: "http://127.0.0.1:20128/v1", keys: { compatible: "set" } });
+    expect(compatibleNeedsKey(keyed)).toBe(false);
+    expect(usable(keyed, "compatible")).toBe(true);
+  });
+
+  test("the trigger drops a family name the mark already says", () => {
+    const opus: WorkModelEntry = entry("anthropic", "claude-opus-5-5", "Claude Opus 5.5", true);
+    expect(shortName(opus)).toBe("Opus 5.5");
+    expect(shortName(entry("open_ai", "gpt-6-sol", "GPT-6 Sol", true))).toBe("GPT-6 Sol");
+  });
+});
+
+describe("the picker's details", () => {
+  test("context windows and prices read the way a model card says them", () => {
+    expect(contextSize(1_000_000)).toBe("1M");
+    expect(contextSize(1_048_576)).toBe("1M");
+    expect(contextSize(1_050_000)).toBe("1M");
+    expect(contextSize(200_000)).toBe("200K");
+    expect(contextSize(131_072)).toBe("128K");
+    expect(contextSize(128_000)).toBe("128K");
+    expect(dollars(2_000_000)).toBe("$2");
+    expect(dollars(1_320_000)).toBe("$1.32");
+    expect(dollars(100_000)).toBe("$0.1");
+    expect(dollars(10_000)).toBe("$0.01");
+    expect(priceTier({ input: 100_000, cached_input: 10_000, output: 500_000 })).toBe(1);
+    expect(priceTier({ input: 2_000_000, cached_input: 200_000, output: 10_000_000 })).toBe(2);
+    expect(priceTier({ input: 4_000_000, cached_input: 200_000, output: 20_000_000 })).toBe(3);
+    expect(priceTier({ input: 10_000_000, cached_input: 1_000_000, output: 50_000_000 })).toBe(4);
+    expect(priceTier(null)).toBeNull();
+  });
+
+  test("keeps a nonzero price off zero", () => {
+    // As native's cost line reads micro-dollars: two significant digits,
+    // so a cheap model never shows as free.
+    for (const [micros, expected] of [
+      [0, "$0"],
+      [1, "$0.000001"],
+      [4_000, "$0.004"],
+      [4_321, "$0.0043"],
+      [120_000, "$0.12"],
+      [999_999, "$1"],
+      [1_234_567, "$1.23"],
+    ] as const)
+      expect(dollars(micros), `${micros}`).toBe(expected);
+  });
+
+  test("search finds the custom server's models by name, maker or id", () => {
+    const view = models({ base: "http://localhost:11434/v1" });
+    const served = [
+      entry("compatible", "qwen4:32b", "Qwen4 32B", false),
+      entry("compatible", "llama4", "Llama 4", false),
+    ];
+    const { ready } = pickerGroups(view, "lead", served);
+    expect(searchEntries(ready, "qwen").map((item) => item.id)).toEqual(["compatible/qwen4:32b"]);
+    expect(searchEntries(ready, "custom llama").map((item) => item.id)).toEqual([
+      "compatible/llama4",
+    ]);
+    expect(searchEntries(ready, "  ")).toEqual([]);
+  });
+
+  test("a manual model id is the chosen and effective view, listed or not", () => {
+    const view = {
+      ...models({ base: "http://127.0.0.1:20128/v1", keys: { compatible: "valid" } }),
+      chosen: { lead: "compatible/my-model", page: null, light: null },
+      effective: { lead: "compatible/my-model", page: null, light: null },
+    };
+    expect(manualEntry("compatible/my-model")?.display_name).toBe("my-model");
+    expect(manualEntry("anthropic/claude")).toBeNull();
+    expect(entryOf(view, "compatible/my-model")?.id).toBe("compatible/my-model");
+    const { ready } = pickerGroups(view, "lead", []);
+    expect(ready[0]!.entries.map((item) => item.id)).toEqual(["compatible/my-model"]);
+  });
+
+  test("each entry offers the efforts Rust says it takes", () => {
+    const view = models({ keys: { deep_seek: "valid" }, lead: "deepseek/deepseek-v4-pro" });
+    expect(effortLevels(view, "deepseek/deepseek-v4-pro")).toEqual(["low", "high"]);
+    expect(effortLevels(view, "nobody/none")).toEqual([]);
+    expect(view.effort).toBe("high");
+  });
+
+  test("a half-cent price rounds up, as native's cost line reads it", () => {
+    // Core page-assist cost rounding rounds the exact micro-dollars half up;
+    // a binary float rounds some exact halves down instead.
+    expect(dollars(105_000)).toBe("$0.11");
+    expect(dollars(145_000)).toBe("$0.15");
+    expect(dollars(2_675_000)).toBe("$2.68");
+    expect(dollars(1_005_000)).toBe("$1.01");
+  });
+});
+
+describe("OpenAI-compatible endpoint presets", () => {
+  test("9Router leads, then the local servers and gateways, all labelled", () => {
+    expect(compatiblePresets.map((preset) => preset.label)).toEqual([
+      "9Router",
+      "Ollama",
+      "LM Studio",
+      "z.ai / GLM",
+      "Alibaba / Qwen",
+      "OrcaRouter",
+    ]);
+    expect(compatiblePresets[0]!.base).toBe("http://127.0.0.1:20128/v1");
+    for (const preset of compatiblePresets) {
+      const url = new URL(preset.base);
+      // Local servers are http on this computer; gateways are https.
+      if (url.hostname !== "127.0.0.1") expect(url.protocol).toBe("https:");
+      expect(preset.models.every((id) => id.trim().length > 0)).toBe(true);
+    }
+  });
+
+  test("presets carry no credentials and stay inside the existing Custom provider", () => {
+    for (const preset of compatiblePresets) {
+      expect(JSON.stringify(preset)).not.toMatch(/api[_-]?key|token|password/iu);
+    }
+    expect(keyedProviders).toContain("compatible");
+    expect(keyedProviders).not.toContain("nine_router" as never);
+    expect(keyedProviders).not.toContain("z_ai" as never);
+  });
+});

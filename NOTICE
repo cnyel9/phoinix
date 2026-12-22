@@ -1,0 +1,26 @@
+Phoinix
+=======
+
+Phoinix is an independent fork of Zephium, based on the Zephium source
+code at commit ce4a2e38f6b5414f2fa76ecd7bde0b642957166f
+(https://github.com/zephium-browser/Zephium).
+
+Zephium and Phoinix are distributed under the Mozilla Public License
+2.0. The full license text is in the LICENSE file shipped with this
+distribution (licenses/Phoinix-MPL-2.0.txt in the installer,
+LICENSE.txt in the portable zip).
+
+Phoinix keeps the upstream Work, MCP, voice, notes, tasks, and time
+features, rebranded for Windows, with AI/Work pointed at a
+user-configured OpenAI-compatible base URL and the user's own API key
+(including a 9Router preset). Zephium Cloud, accounts, billing, the
+hosted model catalog, and the updater are disabled in Phoinix.
+
+Zephium and its logo are trademarks of their respective owner. Phoinix
+is not affiliated with, sponsored by, or endorsed by Zephium. The
+Phoinix name and logo are its own.
+
+Third-party components bundled with Phoinix keep their own licenses;
+see THIRD_PARTY_NOTICES.txt. The bundled blocker seed data keeps its
+CC-BY-SA-3.0 / GPL-3.0 notices under licenses/blocker/ in the installer
+and alongside this file in the portable zip.

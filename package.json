@@ -1,0 +1,16 @@
+{
+  "name": "phoinix",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phoinix, a Greek-inspired Windows browser on WebView2, based on Zephium (MPL-2.0).",
+  "engines": {
+    "node": ">=24.18.0 <25"
+  },
+  "scripts": {
+    "dev": "pnpm -C desktop dev",
+    "build": "pnpm -C desktop build",
+    "frame:dev": "pnpm -C frame dev",
+    "frame:build": "pnpm -C frame build"
+  },
+  "packageManager": "pnpm@11.17.0"
+}

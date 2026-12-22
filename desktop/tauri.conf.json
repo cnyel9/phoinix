@@ -1,0 +1,102 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Phoinix",
+  "mainBinaryName": "Phoinix",
+  "identifier": "app.phoinix",
+  "version": "0.1.0",
+  "build": {
+    "beforeDevCommand": "pnpm --dir ../frame dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm --dir ../frame build",
+    "frontendDist": "../frame/dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Phoinix",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 680,
+        "minHeight": 480,
+        "hiddenTitle": true,
+        "titleBarStyle": "Overlay",
+        "transparent": true,
+        "trafficLightPosition": {
+          "x": 7,
+          "y": 22
+        },
+        "url": "browser.html"
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: phoinix-media: http://phoinix-media.localhost phoinix-preview: http://phoinix-preview.localhost",
+        "font-src": "'self' data:",
+        "connect-src": "ipc: http://ipc.localhost",
+        "child-src": "'none'",
+        "frame-src": "'none'",
+        "media-src": "'none'",
+        "worker-src": "'self'",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      },
+      "devCsp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'unsafe-eval'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: phoinix-media: http://phoinix-media.localhost phoinix-preview: http://phoinix-preview.localhost",
+        "font-src": "'self' data:",
+        "connect-src": "ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420",
+        "child-src": "'none'",
+        "frame-src": "'none'",
+        "media-src": "'none'",
+        "worker-src": "'self'",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Levi Setiadi",
+    "copyright": "Copyright © 2026 Levi Setiadi",
+    "category": "Productivity",
+    "shortDescription": "A fast, private browser.",
+    "longDescription": "Phoinix is a fast, private browser by Levi Setiadi.",
+    "createUpdaterArtifacts": false,
+    "homepage": "https://github.com/cnyel9/phoinix",
+    "license": "MPL-2.0 AND CC-BY-SA-3.0 AND GPL-3.0-only",
+    "resources": {
+      "../LICENSE": "licenses/Phoinix-MPL-2.0.txt",
+      "../assets/blocker-seed/v1/LICENSE-CC-BY-SA-3.0.txt": "licenses/blocker/CC-BY-SA-3.0.txt",
+      "../assets/blocker-seed/v1/LICENSE-GPL-3.0.txt": "licenses/blocker/GPL-3.0.txt",
+      "../assets/blocker-seed/v1/NOTICE": "licenses/blocker/NOTICE.txt"
+    },
+    "macOS": {
+      "minimumSystemVersion": "14.0"
+    },
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

@@ -1,0 +1,167 @@
+name: Phoinix Windows
+
+# Manual only. This workflow never runs on push, pull request, tag, or a
+# schedule, and it never publishes a release. It builds an unsigned baseline
+# installer plus a portable zip and keeps them as a short-lived artifact.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phoinix-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  # Explicit build target; the Tauri CLI is invoked with --target below, so
+  # artifacts land under target/x86_64-pc-windows-msvc/release/.
+  PHOINIX_TARGET: x86_64-pc-windows-msvc
+  # No updater artifacts and no signing secrets in the Phoinix baseline.
+  # The generated third-party notices and the Phoinix/Zephium NOTICE are
+  # bundled into the installer as resources (merged with the desktop
+  # config's license resources). WebView2 install mode is owned by the
+  # desktop Windows config: downloadBootstrapper, i.e. the installer
+  # downloads Microsoft's WebView2 bootstrapper at install time when the
+  # runtime is missing; it does not embed the full runtime. The portable
+  # zip installs nothing and needs WebView2 already present.
+  PHOINIX_CONFIG: '{"bundle":{"createUpdaterArtifacts":false,"resources":{"../target/THIRD_PARTY_NOTICES.txt":"licenses/THIRD_PARTY_NOTICES.txt","../NOTICE":"licenses/NOTICE.txt"}}}'
+
+jobs:
+  windows:
+    name: Windows x64 (unsigned baseline)
+    runs-on: windows-2025
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        timeout-minutes: 10
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up pnpm
+        timeout-minutes: 5
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node (pnpm store cache)
+        timeout-minutes: 10
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      # rust-toolchain.toml pins the channel; rustup ships on the runner.
+      # The MSVC target is added explicitly even though it is the host
+      # default, so --target below never depends on runner defaults.
+      - name: Install Rust toolchain and MSVC target
+        timeout-minutes: 15
+        run: |
+          rustup toolchain install --profile minimal
+          rustup target add "${PHOINIX_TARGET}"
+      - name: Cache Rust build
+        timeout-minutes: 10
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: phoinix-windows-${{ env.PHOINIX_TARGET }}
+      - name: Install JS dependencies
+        timeout-minutes: 20
+        run: pnpm install --frozen-lockfile
+
+      # One interpreter everywhere: `python` (the runner's Python 3).
+      - name: Write third-party notices
+        timeout-minutes: 15
+        run: |
+          python --version
+          python scripts/release/third_party_notices.py target/THIRD_PARTY_NOTICES.txt
+          test -s target/THIRD_PARTY_NOTICES.txt
+          test -s NOTICE
+
+      # rust-cache may restore an old bundle; never stage a stale installer.
+      - name: Clear stale bundle
+        timeout-minutes: 2
+        run: rm -rf "target/${PHOINIX_TARGET}/release/bundle"
+
+      # mainBinaryName in the desktop config names the binary Phoinix.exe.
+      # WebView2 mode: downloadBootstrapper (desktop Windows config).
+      - name: Build NSIS installer (unsigned, no updater artifacts)
+        timeout-minutes: 90
+        working-directory: desktop
+        run: pnpm tauri build --target "${PHOINIX_TARGET}" --bundles nsis --config "${PHOINIX_CONFIG}"
+
+      - name: Stage installer, portable zip, and checksums
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          mkdir -p dist portable
+          # The bundle name follows desktop/tauri.conf.json productName
+          # (Phoinix) and version; match the single NSIS setup instead of
+          # hardcoding a version.
+          shopt -s nullglob
+          setups=(target/${PHOINIX_TARGET}/release/bundle/nsis/*-setup.exe)
+          if (( ${#setups[@]} != 1 )); then
+            echo "::error::Expected exactly one NSIS setup, found ${#setups[@]}: ${setups[*]:-none}"
+            exit 1
+          fi
+          cp "${setups[0]}" dist/Phoinix-Windows-x64-setup.exe
+
+          # mainBinaryName fixes the executable name: Phoinix.exe only.
+          # No fallback to upstream binary names; a missing Phoinix.exe is
+          # a build/config error and must fail staging.
+          exe="target/${PHOINIX_TARGET}/release/Phoinix.exe"
+          if [[ ! -s "${exe}" ]]; then
+            echo "::error::Expected ${exe} (mainBinaryName) not found"
+            ls "target/${PHOINIX_TARGET}/release/"*.exe || true
+            exit 1
+          fi
+          cp "${exe}" portable/Phoinix.exe
+          cp LICENSE portable/LICENSE.txt
+          cp NOTICE portable/NOTICE.txt
+          cp target/THIRD_PARTY_NOTICES.txt portable/THIRD_PARTY_NOTICES.txt
+          cp assets/blocker-seed/v1/LICENSE-CC-BY-SA-3.0.txt portable/LICENSE-CC-BY-SA-3.0.txt
+          cp assets/blocker-seed/v1/LICENSE-GPL-3.0.txt portable/LICENSE-GPL-3.0.txt
+          cp assets/blocker-seed/v1/NOTICE portable/NOTICE-blocker-seed.txt
+          cat > portable/README-PORTABLE.txt <<'EOF'
+          Phoinix for Windows (portable, unsigned baseline)
+
+          Run Phoinix.exe directly; no installation is needed. Phoinix uses the
+          Microsoft Edge WebView2 runtime, which must already be installed on
+          this PC (it ships with current Windows 10/11 and Microsoft Edge).
+
+          This build is not code-signed, so Windows SmartScreen may warn before
+          the first run. Verify the download against SHA256SUMS from the same
+          artifact before running it.
+
+          Portable means no installation, not a portable profile: this build
+          reads and writes the same profile as an installed copy, under
+          %APPDATA%\app.phoinix. Copies share that profile, and deleting this
+          folder does not delete your profile data. Phoinix does not import
+          any Zephium profile or account.
+
+          Work, MCP, voice, notes, tasks, and time are included. AI/Work use
+          the custom base URL and API key you configure (9Router preset
+          included); there is no Phoinix account, billing, Zephium Cloud, or
+          updater. MCP stdio servers you configure run unsandboxed as your
+          Windows user; only add servers you trust.
+
+          Phoinix is based on Zephium (MPL-2.0). See NOTICE.txt, LICENSE.txt
+          and THIRD_PARTY_NOTICES.txt in this folder. Zephium is a trademark
+          of its respective owner and is not affiliated with Phoinix.
+          EOF
+          (cd portable && 7z a -tzip ../dist/Phoinix-Windows-x64-portable.zip . >/dev/null)
+          test -s dist/Phoinix-Windows-x64-portable.zip
+          (cd dist && sha256sum Phoinix-Windows-x64-setup.exe Phoinix-Windows-x64-portable.zip > SHA256SUMS)
+          cat dist/SHA256SUMS
+          ls -lh dist/
+
+      - name: Upload artifact
+        timeout-minutes: 10
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phoinix-windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

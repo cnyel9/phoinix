@@ -1,0 +1,24 @@
+{
+  "productName": "Phoinix Files Integration QA",
+  "mainBinaryName": "Phoinix Files Integration QA",
+  "identifier": "app.phoinix.files-integration-qa",
+  "build": { "devUrl": null },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Phoinix Files Integration QA",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 680,
+        "minHeight": 480,
+        "hiddenTitle": true,
+        "titleBarStyle": "Overlay",
+        "transparent": true,
+        "trafficLightPosition": { "x": 7, "y": 22 },
+        "url": "browser.html"
+      }
+    ]
+  }
+}

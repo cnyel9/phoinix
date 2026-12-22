@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Phoinix Work Rendering Probe",
+  "mainBinaryName": "Phoinix Work Rendering Probe",
+  "identifier": "app.phoinix.work-rendering-probe",
+  "build": { "devUrl": null },
+  "app": {
+    "windows": [{
+      "label": "main",
+      "create": false,
+      "title": "Phoinix Work Rendering Probe",
+      "width": 1200,
+      "height": 800,
+      "minWidth": 680,
+      "minHeight": 480,
+      "hiddenTitle": true,
+      "titleBarStyle": "Overlay",
+      "transparent": true,
+      "trafficLightPosition": { "x": 7, "y": 22 }
+    }]
+  }
+}
