@@ -207,7 +207,7 @@ mod product {
     pub(super) fn engine_v1(engine: VoiceEngine) -> VoiceEngineV1 {
         match engine {
             VoiceEngine::OnDevice => VoiceEngineV1::OnDevice,
-            VoiceEngine::Zephium => VoiceEngineV1::Zephium,
+            VoiceEngine::Zephium => VoiceEngineV1::Phoinix,
             VoiceEngine::OpenAi => VoiceEngineV1::OpenAi,
             VoiceEngine::Groq => VoiceEngineV1::Groq,
         }
@@ -216,7 +216,7 @@ mod product {
     pub(super) fn engine_of(engine: VoiceEngineV1) -> VoiceEngine {
         match engine {
             VoiceEngineV1::OnDevice => VoiceEngine::OnDevice,
-            VoiceEngineV1::Zephium => VoiceEngine::Zephium,
+            VoiceEngineV1::Phoinix => VoiceEngine::Zephium,
             VoiceEngineV1::OpenAi => VoiceEngine::OpenAi,
             VoiceEngineV1::Groq => VoiceEngine::Groq,
         }

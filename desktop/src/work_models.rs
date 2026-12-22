@@ -265,7 +265,7 @@ mod product {
         let efforts: Vec<WorkModelEffortsV1> = view
             .efforts
             .into_iter()
-            .filter(|effort| entries.iter().any(|entry| entry.id == effort.id))
+            .filter(|effort| entries.iter().any(|entry| entry.id == effort.0))
             .map(|(id, levels)| WorkModelEffortsV1 { id, levels })
             .collect();
         WorkModelsV1 {
